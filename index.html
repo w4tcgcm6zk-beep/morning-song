@@ -118,6 +118,7 @@ details{margin-top:22px}
 summary{cursor:pointer;color:var(--muted);font-weight:600;min-height:44px;display:flex;align-items:center}
 /* spotify import */
 #sp-panel{margin-top:6px}
+#alarm{margin-top:26px;border-top:1px dashed var(--line);padding-top:4px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
 .stat{background:var(--bg2);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;color:var(--muted);line-height:1.25}
 .stat b{display:block;font:400 26px/1.1 "Suez One",serif;color:var(--ink)}
@@ -152,6 +153,14 @@ nav button[aria-current=page]{color:var(--cream);background:rgba(244,234,214,.1)
   <section class="view" id="v-today" aria-labelledby="t-today">
     <div class="top"><h1 class="mark" id="t-today">השיר של הבוקר</h1><span class="small muted" id="today-short"></span></div>
     <div id="today"></div>
+    <details id="alarm">
+      <summary>לחבר לשעון המעורר</summary>
+      <p class="small">הקישור הזה פותח ישר את השיר של היום. מחברים אותו לשעון המעורר דרך אפליקציית ״קיצורים״ של האייפון, וכך השיר נפתח ברגע שמכבים את השעון.</p>
+      <div class="uri" id="play-url"></div>
+      <div class="row"><button type="button" class="main" id="b-copyplay">להעתיק את הקישור</button><button type="button" class="ghost" id="b-tryplay">לנסות עכשיו</button></div>
+      <p class="msg" id="msg-play" role="status"></p>
+      <p class="small warn" id="sa-warn" style="display:none;background:var(--bg2);color:var(--ink)">שימי לב: האפליקציה פתוחה עכשיו מאייקון שמוגדר כ״אפליקציית רשת״. הקיצור יפתח את הקישור ב־Safari, ושם יש רשימת שירים נפרדת. כדאי להוסיף את האייקון מחדש כשהאפשרות ״לפתוח כאפליקציית רשת״ כבויה, ולהעביר את השירים דרך ״גיבוי והעברה״.</p>
+    </details>
   </section>
 
   <section class="view" id="v-playlist" aria-labelledby="t-pl">
@@ -518,7 +527,19 @@ function tick(){if(document.visibilityState!=='visible')return;const d=today();i
 document.addEventListener('visibilitychange',tick);setInterval(tick,30000);
 window.addEventListener('storage',e=>{if(e.key===KEY){try{const s=JSON.parse(e.newValue);if(s)state=shape(s)}catch(_){}refresh()}});
 ensureToday();save();
-if(/[?&](code|error)=/.test(location.search))spCallback();else go((location.hash||'').slice(1));
+/* alarm / autoplay link */
+const playUrl=location.origin+location.pathname+'?play=1';
+$('play-url').textContent=playUrl;
+if(navigator.standalone)$('sa-warn').style.display='block';
+$('b-copyplay').onclick=async()=>{try{await navigator.clipboard.writeText(playUrl);msg('msg-play','הקישור הועתק ✓','ok')}catch(e){const r=document.createRange();r.selectNodeContents($('play-url'));getSelection().removeAllRanges();getSelection().addRange(r);msg('msg-play','הקישור מסומן — לוחצים ״העתקה״.','err')}};
+function playToday(){ensureToday();const h=state.history.find(x=>x.date===today());
+  if(!h||!h.url){go('today');return false}
+  go('today');const n=document.createElement('p');n.className='note';n.textContent='פותחים את השיר של היום…';$('today').prepend(n);
+  setTimeout(()=>{location.href=h.url},700);return true}
+$('b-tryplay').onclick=()=>{if(!playToday())msg('msg-play','להיום אין שיר עם קישור, אז אין מה לפתוח.','err')};
+if(/[?&](code|error)=/.test(location.search))spCallback();
+else if(/[?&]play=/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}playToday()}
+else go((location.hash||'').slice(1));
 }
 </script>
 </body>
