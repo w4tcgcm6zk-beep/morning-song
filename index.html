@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>השיר של הבוקר</title>
+<meta name="claude:search" content="אפליקציה ביתית בעברית שבוחרת כל בוקר שיר אחד באקראי מתוך פלייליסט משותף, ומציגה אותו כעטיפת תקליט עם רצועת אובי. אפשר להוסיף שירים אחד-אחד או להדביק רשימה, לראות היסטוריה של שירי הבוקר ולפתוח קישורים לספוטיפיי, יוטיוב או אפל מיוזיק. עיצוב של חנות תקליטים יפנית קטנה: שמנת, עץ ובורדו. A daily random song picker, like a morning record of the day.">
+<meta name="theme-color" content="#4a2e1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="השיר של הבוקר">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Suez+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&text=%E4%BB%8A%E6%9C%9D%E3%81%AE%E4%B8%80%E6%9B%B2%E7%9B%A4&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, quiet, domestic — a note left on the kitchen counter for two.
+   IDEA: a Japanese LP in a tiny record shop: sleeve with a paper obi strip, vinyl sliding out.
+   PICTURE: today's song printed on the sleeve itself; a bordeaux morning sun; the record peeking out.
+   COLOUR and TYPE: cream paper, wood brown, bordeaux accent; Suez One for print, Assistant for text.
+   LAYOUT: one column, sleeve fills the first screen, wooden shelf tab bar at the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2e8d5,#1b130d);--bg2:light-dark(#e9dcc2,#261b13);--card:light-dark(#f8f1e3,#2a1e15);
+--ink:light-dark(#2b1d14,#f1e7d3);--muted:light-dark(#6f5a46,#bba78f);--line:light-dark(#d6c4a4,#463426);
+--wood:#5a3a22;--wood2:#3e2716;--bord:light-dark(#7a1f2b,#d0596a);--bordbg:#7a1f2b;--cream:#f4ead6;--ok:light-dark(#3f5d33,#9cc08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,"Arial Hebrew",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;mix-blend-mode:multiply;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+:root[data-theme=dark] body::before{mix-blend-mode:screen;opacity:.25}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{mix-blend-mode:screen;opacity:.25}}
+main{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 96px) max(18px,env(safe-area-inset-left))}
+h1,h2,.print{font-family:"Suez One",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:32px}
+.view{display:none}.view.on{display:block}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.mark{font-family:"Suez One",serif;font-size:19px;color:var(--bord)}
+.muted{color:var(--muted)}.small{font-size:14px}
+button,.btn{font:600 17px/1 Assistant,system-ui,sans-serif;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.main,button.main{background:var(--bordbg);border-color:var(--bordbg);color:var(--cream)}
+button.ghost{border-color:var(--line)}
+button.link{border:0;padding:0 8px;min-height:44px;color:var(--bord);text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+a{color:var(--bord)}
+:focus-visible{outline:3px solid var(--bord);outline-offset:2px}
+input,textarea{font:17px/1.4 Assistant,system-ui,sans-serif;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=url]{direction:ltr;text-align:left}
+textarea{min-height:150px;resize:vertical}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+/* today */
+.deck{position:relative;width:100%;max-width:470px;margin:6px auto 0;aspect-ratio:1.16/1}
+.rec{position:absolute;left:0;top:4%;height:92%;aspect-ratio:1;border-radius:50%;
+background:radial-gradient(circle,var(--bordbg) 0 15%,#e9d9b8 15.5% 16.5%,var(--bordbg) 17% 30%,#151110 30.5%),
+repeating-radial-gradient(circle,#1a1514 0 2px,#262020 2px 3px);background-blend-mode:normal;
+box-shadow:0 10px 24px rgba(40,20,10,.35);animation:slide 1.1s cubic-bezier(.2,.8,.2,1) both}
+.rec::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 10%,rgba(255,255,255,.13) 14%,transparent 20% 60%,rgba(255,255,255,.09) 64%,transparent 70%)}
+.rec i{position:absolute;inset:48.6%;border-radius:50%;background:var(--bg)}
+@keyframes slide{from{transform:translateX(26%) rotate(-40deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.rec{animation:none}}
+.sleeve{position:absolute;right:0;top:0;height:100%;aspect-ratio:1;container-type:inline-size;background:#efe3c9;color:#2b1d14;border-radius:3px;overflow:hidden;
+box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 30px -10px rgba(50,25,10,.45),0 2px 6px rgba(50,25,10,.25)}
+.sleeve::before{content:"";position:absolute;inset:0;background:inherit;background-image:repeating-linear-gradient(0deg,transparent 0 13px,rgba(90,58,34,.13) 13px 14px);mask:linear-gradient(to bottom,#000 0 46%,transparent 47%)}
+.sun{position:absolute;width:52%;aspect-ratio:1;border-radius:50%;background:#7a1f2b;left:10%;top:9%;box-shadow:0 0 0 6px #efe3c9,0 0 0 7.5px rgba(122,31,43,.45)}
+.obi{position:absolute;right:0;top:0;bottom:0;width:17%;background:#7a1f2b;color:#f4ead6;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7cqw 0 5cqw;box-shadow:2px 0 0 rgba(0,0,0,.12) inset,-1px 0 0 rgba(255,255,255,.18)}
+.obi .jp{writing-mode:vertical-rl;font:600 6.4cqw/1 "Noto Serif JP",serif;letter-spacing:.12em}
+.obi .he{writing-mode:vertical-rl;font:600 3.6cqw/1.1 Assistant,sans-serif;opacity:.92;white-space:nowrap}
+.obi .no{font:600 3.4cqw/1 Assistant,sans-serif;border:1px solid rgba(244,234,214,.6);padding:1.4cqw 1cqw;border-radius:2px}
+.cover{position:absolute;left:6%;right:23%;bottom:7%;top:60%;display:flex;flex-direction:column;justify-content:flex-end}
+.cover .t{font-family:"Suez One",serif;font-size:clamp(20px,10cqw,52px);line-height:1.02;overflow-wrap:anywhere;text-wrap:balance}
+.cover .a{font-size:clamp(15px,5.4cqw,24px);font-weight:600;color:#6b4529;margin-top:1.6cqw;overflow-wrap:anywhere}
+.cover.long .t{font-size:clamp(17px,7.2cqw,38px)}
+.empty-cover .sun{background:transparent;box-shadow:0 0 0 2px rgba(122,31,43,.5);}
+.meta{text-align:center;margin-top:20px}
+.meta .d{font-size:18px;font-weight:600}
+.meta .heb{font-size:15px;color:var(--muted)}
+.actions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px}
+.actions .btn{min-height:56px;font-size:19px;padding:0 34px}
+.note{text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0}
+/* lists */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:16px 0;box-shadow:0 1px 0 rgba(255,255,255,.4) inset}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg2);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;min-height:42px}
+.seg button[aria-pressed=true]{background:var(--wood);color:var(--cream)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.msg{min-height:1.4em;margin:10px 0 0;font-size:15px}
+.msg.err{color:var(--bord)}.msg.ok{color:var(--ok)}
+ul.list{list-style:none;margin:0;padding:0}
+.song{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.song:last-child{border-bottom:0}
+.disc{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 8%,var(--bordbg) 9% 30%,#1b1614 31%)}
+.song.used .disc{background:radial-gradient(circle,var(--bg) 0 8%,#b9a688 9% 30%,#8d7c67 31%)}
+.song .t{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.song .a{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.b{border-color:var(--bord);color:var(--bord)}
+.tools{display:flex;gap:2px}
+.icon{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%}
+.icon svg{width:20px;height:20px}
+.count{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-top:6px}
+.count b{color:var(--ink);font-size:20px;font-family:"Suez One",serif;font-weight:400}
+.empty{text-align:center;padding:26px 10px;color:var(--muted)}
+.prev .song{grid-template-columns:30px minmax(0,1fr)}
+.prev input[type=checkbox]{width:24px;height:24px;accent-color:var(--bordbg);margin:0}
+.prev .bad .t{color:var(--bord)}
+/* history */
+.hist{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px dashed var(--line)}
+.day{background:var(--bordbg);color:var(--cream);border-radius:4px;text-align:center;padding:7px 0 6px;box-shadow:0 3px 8px -3px rgba(60,20,10,.5)}
+.day b{display:block;font:400 26px/1 "Suez One",serif}
+.day span{font-size:13px;white-space:nowrap}
+.hist .w{font-size:14px;color:var(--muted)}
+.hist.today .day{background:var(--wood)}
+details{margin-top:22px}
+summary{cursor:pointer;color:var(--muted);font-weight:600;min-height:44px;display:flex;align-items:center}
+/* spotify import */
+#sp-panel{margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.stat{background:var(--bg2);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;color:var(--muted);line-height:1.25}
+.stat b{display:block;font:400 26px/1.1 "Suez One",serif;color:var(--ink)}
+.stat.new b{color:var(--bord)}
+.uri{direction:ltr;text-align:left;font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg2);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;margin:6px 0}
+ol.steps{padding-inline-start:22px;margin:8px 0;font-size:15px}ol.steps li{margin:4px 0}
+.bar{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--bordbg);transition:width .2s}
+.plist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.plist button{justify-content:space-between;border-color:var(--line);font-weight:400;font-size:15px;min-height:44px;border-radius:12px}
+.plist button span{color:var(--muted);font-size:13px;white-space:nowrap}
+.newlist{max-height:320px;overflow:auto;margin-top:6px;padding-inline-end:4px}
+.newlist .song{grid-template-columns:minmax(0,1fr);padding:8px 0}
+/* tab bar */
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left));
+background:var(--wood2);background-image:repeating-linear-gradient(92deg,rgba(255,255,255,.04) 0 2px,transparent 2px 9px,rgba(0,0,0,.08) 9px 10px,transparent 10px 23px),linear-gradient(var(--wood),var(--wood2));
+box-shadow:0 -1px 0 rgba(255,255,255,.12) inset,0 -6px 18px rgba(40,20,10,.25)}
+nav .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+nav button{border:0;flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;border-radius:14px;color:rgba(244,234,214,.72);font-size:15px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=page]{color:var(--cream);background:rgba(244,234,214,.1);box-shadow:0 -3px 0 #c24456 inset}
+.toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:8px;max-width:calc(100% - 32px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast.on{display:flex}
+.toast button{color:var(--bg);border-color:transparent;text-decoration:underline;min-height:40px}
+.warn{background:var(--bordbg);color:var(--cream);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:12px;display:none}
+@media (max-width:380px){h2{font-size:28px}.actions .btn{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="warn" id="warn">הדפדפן לא מאפשר שמירה כרגע, אז הנתונים יישמרו רק עד שהעמוד ייסגר.</div>
+
+  <section class="view" id="v-today" aria-labelledby="t-today">
+    <div class="top"><h1 class="mark" id="t-today">השיר של הבוקר</h1><span class="small muted" id="today-short"></span></div>
+    <div id="today"></div>
+  </section>
+
+  <section class="view" id="v-playlist" aria-labelledby="t-pl">
+    <h2 id="t-pl">הפלייליסט שלנו</h2>
+    <div class="count" id="pl-count"></div>
+    <div class="panel" id="add-panel">
+      <div class="seg" role="group" aria-label="אופן הוספה">
+        <button type="button" id="m-one" aria-pressed="true">שיר אחד</button>
+        <button type="button" id="m-bulk" aria-pressed="false">הדבקת רשימה</button>
+      </div>
+      <form id="f-one" novalidate>
+        <label for="i-title">שם השיר</label><input id="i-title" autocomplete="off" required>
+        <label for="i-artist">אמן</label><input id="i-artist" autocomplete="off" required>
+        <label for="i-url">קישור <span class="muted">(לא חובה — ספוטיפיי, יוטיוב או אפל מיוזיק)</span></label>
+        <input id="i-url" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+        <div class="row"><button class="main" type="submit" id="b-save">להוסיף לפלייליסט</button><button type="button" class="ghost" id="b-cancel" hidden>ביטול עריכה</button></div>
+        <p class="msg" id="msg-one" role="status"></p>
+      </form>
+      <form id="f-bulk" hidden novalidate>
+        <label for="i-bulk">שיר בכל שורה: אמן - שם השיר <span class="muted">(אפשר להוסיף קישור בסוף השורה)</span></label>
+        <textarea id="i-bulk" placeholder="אריק איינשטיין - עוף גוזל&#10;The Beatles - Here Comes the Sun"></textarea>
+        <div class="row"><button class="main" type="submit">לבדוק את הרשימה</button></div>
+        <div id="preview"></div>
+        <p class="msg" id="msg-bulk" role="status"></p>
+      </form>
+      <div class="row" style="border-top:1px dashed var(--line);padding-top:14px"><button type="button" class="ghost" id="b-sp" aria-expanded="false" aria-controls="sp-panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8M8 12.6c2.4-.7 5.2-.4 7.2.8M8.6 15.4c1.8-.5 3.8-.3 5.4.6"/></svg>ייבוא מספוטיפיי</button></div>
+      <div id="sp-panel" hidden></div>
+    </div>
+    <input id="search" type="search" placeholder="חיפוש בפלייליסט" aria-label="חיפוש בפלייליסט">
+    <ul class="list" id="pl-list"></ul>
+    <details>
+      <summary>גיבוי והעברה לטלפון אחר</summary>
+      <p class="small muted">הכול נשמר בדפדפן של הטלפון הזה בלבד. כדי לגבות או להעביר לנועם, מעתיקים את הגיבוי ומדביקים אותו בטלפון השני.</p>
+      <div class="row"><button type="button" class="ghost" id="b-copy">להעתיק גיבוי</button></div>
+      <label for="i-restore">שחזור מגיבוי</label>
+      <textarea id="i-restore" placeholder="להדביק כאן את הגיבוי"></textarea>
+      <div class="row"><button type="button" class="ghost" id="b-restore">לשחזר (מחליף את מה שיש כאן)</button></div>
+      <p class="msg" id="msg-bak" role="status"></p>
+    </details>
+  </section>
+
+  <section class="view" id="v-history" aria-labelledby="t-hist">
+    <h2 id="t-hist">השירים שהיו</h2>
+    <div class="count" id="h-count"></div>
+    <ul class="list" id="h-list"></ul>
+  </section>
+</main>
+
+<nav aria-label="ניווט"><div class="in">
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>היום</button>
+  <button type="button" data-tab="playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h11M4 11h11M4 16h7"/><circle cx="17.5" cy="17" r="2.5"/><path d="M20 17V5l-2.5 1"/></svg>הפלייליסט</button>
+  <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="M15.5 5.2l3.9-1 3.6 15.4-3.9 1z"/></svg>השירים שהיו</button>
+</div></nav>
+<div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-undo">ביטול</button></div>
+
+<script>
+{
+const KEY='morning-song-v1', TZ='Asia/Jerusalem';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shape=s=>({songs:s.songs||[],history:s.history||[],used:{names:s.used?.names||[],links:s.used?.links||[]},imports:s.imports||{}});
+let canStore=true, state=shape({});
+try{const raw=localStorage.getItem(KEY);if(raw)state=shape(JSON.parse(raw))}catch(e){canStore=false}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));canStore=true}catch(e){canStore=false}$('warn').style.display=canStore?'none':'block'}
+
+const ymd=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const today=()=>ymd(new Date());
+const asDate=s=>new Date(s+'T12:00:00Z');
+const fmt=(s,o,loc='he-IL')=>new Intl.DateTimeFormat(loc,{timeZone:'UTC',...o}).format(asDate(s));
+const longDate=s=>fmt(s,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const hebDate=s=>{try{return fmt(s,{day:'numeric',month:'long',year:'numeric'},'he-IL-u-ca-hebrew')}catch(e){return''}};
+
+const norm=s=>String(s||'').normalize('NFKD').replace(/[֑-ׇ̀-ͯ]/g,'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const nameKey=s=>norm(s.artist)+'|'+norm(s.title);
+function linkKey(url){
+  if(!url)return'';let u;try{u=new URL(url)}catch(e){return''}
+  const h=u.hostname.replace(/^www\.|^m\./,''),p=u.pathname;let m;
+  if(h.endsWith('spotify.com')&&(m=p.match(/\/track\/([A-Za-z0-9]+)/)))return'sp:'+m[1];
+  if(h==='youtu.be')return'yt:'+p.slice(1,12);
+  if(h.endsWith('youtube.com')){if(u.searchParams.get('v'))return'yt:'+u.searchParams.get('v');if(m=p.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/))return'yt:'+m[1]}
+  if(h.endsWith('music.apple.com')){if(u.searchParams.get('i'))return'am:'+u.searchParams.get('i');if(m=p.match(/\/song\/(?:[^/]+\/)?(\d+)/))return'am:'+m[1]}
+  return'url:'+h+p.replace(/\/$/,'');
+}
+function service(url){if(!url)return'';const h=(()=>{try{return new URL(url).hostname}catch(e){return''}})();
+  if(h.includes('spotify'))return'ספוטיפיי';if(h.includes('youtu'))return h.includes('music.')?'יוטיוב מיוזיק':'יוטיוב';if(h.includes('apple'))return'אפל מיוזיק';return'קישור'}
+function cleanUrl(raw){raw=(raw||'').trim();if(!raw)return{url:''};
+  if(!/^https?:\/\//i.test(raw)){if(/^(open\.|www\.|music\.|m\.)?(spotify|youtube|youtu\.be|apple)/i.test(raw))raw='https://'+raw;else return{err:'הקישור צריך להתחיל ב־https://'}}
+  try{const u=new URL(raw);if(!/^https?:$/.test(u.protocol))throw 0;return{url:u.href}}catch(e){return{err:'זה לא נראה כמו קישור תקין'}}}
+const isUsed=s=>state.used.names.includes(nameKey(s))||(!!linkKey(s.url)&&state.used.links.includes(linkKey(s.url)));
+function findDup(s,exceptId){const nk=nameKey(s),lk=linkKey(s.url);
+  return state.songs.find(o=>o.id!==exceptId&&(nameKey(o)===nk||(lk&&linkKey(o.url)===lk)))}
+const pool=()=>state.songs.filter(s=>!isUsed(s));
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function rand(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
+
+function ensureToday(){
+  const d=today();if(state.history.some(h=>h.date===d))return;
+  const p=pool();if(!p.length)return;
+  const s=p[rand(p.length)];
+  state.history.push({date:d,songId:s.id,title:s.title,artist:s.artist,url:s.url||'',at:Date.now()});
+  const nk=nameKey(s),lk=linkKey(s.url);
+  if(!state.used.names.includes(nk))state.used.names.push(nk);
+  if(lk&&!state.used.links.includes(lk))state.used.links.push(lk);
+  save();
+}
+
+/* ---------- today ---------- */
+function renderToday(){
+  const d=today(),h=state.history.find(x=>x.date===d);
+  $('today-short').textContent=fmt(d,{day:'numeric',month:'long'});
+  const obi=`<div class="obi"><span class="jp">今朝の一曲</span><span class="he">השיר של הבוקר</span><span class="no" dir="ltr">№${state.history.length||'—'}</span></div>`;
+  if(h){
+    const long=(h.title.length>22)?' long':'';
+    $('today').innerHTML=`<div class="deck"><div class="rec"><i></i></div><div class="sleeve" role="img" aria-label="${esc(h.title)}, ${esc(h.artist)}"><div class="sun"></div>${obi}<div class="cover${long}"><div class="t">${esc(h.title)}</div><div class="a">${esc(h.artist)}</div></div></div></div>
+    <div class="meta"><div class="d">${esc(longDate(d))}</div><div class="heb">${esc(hebDate(d))}</div></div>
+    <div class="actions">${h.url?`<a class="btn main" href="${esc(h.url)}" target="_blank" rel="noopener">לשמוע את השיר</a><span class="small muted">נפתח ב${esc(service(h.url))}</span>`:''}</div>
+    <p class="note">${remainingText()}</p>`;
+  }else{
+    const none=!state.songs.length;
+    $('today').innerHTML=`<div class="deck"><div class="sleeve empty-cover"><div class="sun"></div>${obi}<div class="cover"><div class="t">${none?'המדף עוד ריק':'נגמרו השירים'}</div><div class="a">${none?'מוסיפים כמה שירים, ומחר בבוקר מחכה הפתעה':'כל השירים שלנו כבר היו שירי בוקר'}</div></div></div></div>
+    <div class="meta"><div class="d">${esc(longDate(d))}</div><div class="heb">${esc(hebDate(d))}</div></div>
+    <div class="actions"><button class="main" type="button" id="b-addmore">להוסיף שירים</button></div>
+    ${none?'':'<p class="note">ברגע שיתווסף שיר חדש, הוא יהיה השיר של היום.</p>'}`;
+    $('b-addmore').onclick=()=>{go('playlist');setMode(false);$('i-title').focus()};
+  }
+}
+function remainingText(){const n=pool().length;return n===0?'זה היה השיר האחרון בהגרלה — כדאי להוסיף עוד.':n===1?'נשאר עוד שיר אחד בהגרלה.':`עוד ${n} שירים מחכים בהגרלה.`}
+
+/* ---------- playlist ---------- */
+const svgEdit='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const svgDel='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+function renderPlaylist(){
+  const q=norm($('search').value),p=pool().length,used=state.songs.length-p;
+  $('pl-count').innerHTML=`<span><b>${state.songs.length}</b> שירים</span><span><b>${p}</b> מחכים להגרלה</span>${used?`<span><b>${used}</b> כבר היו</span>`:''}`;
+  const list=[...state.songs].reverse().filter(s=>!q||norm(s.title+' '+s.artist).includes(q));
+  $('pl-list').innerHTML=list.length?list.map(s=>{const u=isUsed(s);return`<li class="song${u?' used':''}"><div class="disc" aria-hidden="true"></div><div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div><div class="chips">${s.url?`<span class="chip">${esc(service(s.url))}</span>`:''}${u?'<span class="chip b">כבר היה שיר בוקר</span>':''}</div></div><div class="tools"><button type="button" class="icon" data-edit="${esc(s.id)}" aria-label="עריכת ${esc(s.title)}">${svgEdit}</button><button type="button" class="icon" data-del="${esc(s.id)}" aria-label="מחיקת ${esc(s.title)}">${svgDel}</button></div></li>`}).join('')
+   :`<li class="empty">${state.songs.length?'לא מצאנו שיר כזה.':'עוד אין שירים. מוסיפים את הראשון למעלה.'}</li>`;
+}
+let editing=null;
+function setMode(bulk){$('m-one').setAttribute('aria-pressed',!bulk);$('m-bulk').setAttribute('aria-pressed',bulk);$('f-one').hidden=bulk;$('f-bulk').hidden=!bulk}
+$('m-one').onclick=()=>setMode(false);$('m-bulk').onclick=()=>{cancelEdit();setMode(true)};
+function msg(id,t,cls){const m=$(id);m.textContent=t;m.className='msg '+(cls||'')}
+function cancelEdit(){editing=null;$('f-one').reset();$('b-save').textContent='להוסיף לפלייליסט';$('b-cancel').hidden=true}
+$('b-cancel').onclick=()=>{cancelEdit();msg('msg-one','')};
+$('f-one').onsubmit=e=>{
+  e.preventDefault();
+  const title=$('i-title').value.trim(),artist=$('i-artist').value.trim(),c=cleanUrl($('i-url').value);
+  if(!title||!artist)return msg('msg-one','צריך גם שם שיר וגם אמן.','err');
+  if(c.err)return msg('msg-one',c.err,'err');
+  const s={title,artist,url:c.url},dup=findDup(s,editing);
+  if(dup)return msg('msg-one',`״${dup.title}״ של ${dup.artist} כבר בפלייליסט.`,'err');
+  if(editing){const o=state.songs.find(x=>x.id===editing);Object.assign(o,s);cancelEdit();save();msg('msg-one','השינויים נשמרו.','ok')}
+  else{state.songs.push({id:newId(),...s,addedAt:Date.now()});$('f-one').reset();save();
+    msg('msg-one',isUsed(s)?'נוסף — אבל הוא כבר היה שיר בוקר, אז הוא לא ייכנס להגרלה.':`״${title}״ נוסף לפלייליסט.`,isUsed(s)?'err':'ok');$('i-title').focus()}
+  refresh();
+};
+$('pl-list').onclick=e=>{
+  const ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-del]');
+  if(ed){const s=state.songs.find(x=>x.id===ed.dataset.edit);if(!s)return;setMode(false);editing=s.id;$('i-title').value=s.title;$('i-artist').value=s.artist;$('i-url').value=s.url||'';$('b-save').textContent='לשמור שינויים';$('b-cancel').hidden=false;msg('msg-one','');$('add-panel').scrollIntoView({behavior:'smooth',block:'start'});$('i-title').focus({preventScroll:true})}
+  if(del){const i=state.songs.findIndex(x=>x.id===del.dataset.del);if(i<0)return;const [s]=state.songs.splice(i,1);if(editing===s.id)cancelEdit();save();refresh();
+    toast(`״${s.title}״ נמחק`,()=>{state.songs.splice(Math.min(i,state.songs.length),0,s);save();refresh()})}
+};
+$('search').oninput=renderPlaylist;
+
+/* bulk paste */
+let rows=[];
+function parseLine(line){
+  let l=line.replace(/^\s*(?:\d+[.)]|[•*·\-–—])\s+/,'').trim();
+  const um=l.match(/https?:\/\/\S+|(?:open\.spotify\.com|youtu\.be|(?:www\.|music\.)?youtube\.com|music\.apple\.com)\/\S+/i);
+  let url='';if(um){url=um[0];l=(l.slice(0,um.index)+' '+l.slice(um.index+um[0].length)).replace(/[|,;]\s*$|^\s*[|,;]/,'').trim()}
+  l=l.replace(/\s*[|]\s*$/,'').trim();
+  const m=l.match(/^(.+?)\s+[-–—]\s+(.+)$/)||l.match(/^(.+?)\s*[–—-]\s*(.+)$/);
+  if(!m)return{line,err:'חסר מקף בין האמן לשם השיר'};
+  const c=cleanUrl(url);if(c.err)return{line,err:'הקישור לא תקין'};
+  return{artist:m[1].trim(),title:m[2].trim(),url:c.url};
+}
+$('f-bulk').onsubmit=e=>{
+  e.preventDefault();msg('msg-bulk','');
+  const lines=$('i-bulk').value.split(/\r?\n/).filter(x=>x.trim());
+  if(!lines.length){$('preview').innerHTML='';return msg('msg-bulk','הרשימה ריקה.','err')}
+  const seenN=new Set(),seenL=new Set();
+  rows=lines.map(line=>{const r=parseLine(line);if(r.err)return{...r,status:'bad'};
+    const nk=nameKey(r),lk=linkKey(r.url),d=findDup(r);
+    if(d)return{...r,status:'dup',note:'כבר בפלייליסט'};
+    if(seenN.has(nk)||(lk&&seenL.has(lk)))return{...r,status:'dup',note:'מופיע פעמיים ברשימה'};
+    seenN.add(nk);if(lk)seenL.add(lk);
+    if(isUsed(r))return{...r,status:'used',note:'כבר היה שיר בוקר — לא ייכנס להגרלה',on:false};
+    return{...r,status:'new',on:true}});
+  renderPreview();
+};
+function renderPreview(){
+  const n=rows.filter(r=>r.on).length,c=s=>rows.filter(r=>r.status===s).length;
+  $('preview').innerHTML=`<div class="panel prev" style="background:var(--bg2)"><div class="count"><span><b>${c('new')}</b> חדשים</span>${c('dup')?`<span><b>${c('dup')}</b> כפולים</span>`:''}${c('used')?`<span><b>${c('used')}</b> כבר היו</span>`:''}${c('bad')?`<span><b>${c('bad')}</b> לא הבנו</span>`:''}</div><ul class="list">${rows.map((r,i)=>r.status==='bad'
+    ?`<li class="song bad"><span aria-hidden="true">✕</span><div><div class="t">${esc(r.line)}</div><div class="a">${esc(r.err)}</div></div></li>`
+    :`<li class="song"><input type="checkbox" data-i="${i}" ${r.on?'checked':''} ${r.status==='dup'?'disabled':''} aria-label="לכלול את ${esc(r.title)}"><div><div class="t">${esc(r.title)}</div><div class="a">${esc(r.artist)}</div><div class="chips">${r.url?`<span class="chip">${esc(service(r.url))}</span>`:''}${r.note?`<span class="chip${r.status==='dup'?' b':''}">${esc(r.note)}</span>`:''}</div></div></li>`).join('')}</ul>
+  <div class="row"><button type="button" class="main" id="b-commit" ${n?'':'disabled'}>לשמור ${n===1?'שיר אחד':n+' שירים'}</button><button type="button" class="ghost" id="b-clearprev">ביטול</button></div></div>`;
+}
+$('preview').onchange=e=>{const i=e.target.dataset.i;if(i!=null){rows[i].on=e.target.checked;renderPreview()}};
+$('preview').onclick=e=>{
+  if(e.target.id==='b-clearprev'){rows=[];$('preview').innerHTML=''}
+  if(e.target.id==='b-commit'){const add=rows.filter(r=>r.on&&r.status!=='bad'&&r.status!=='dup'&&!findDup(r));
+    add.forEach(r=>state.songs.push({id:newId(),title:r.title,artist:r.artist,url:r.url,addedAt:Date.now()}));
+    save();rows=[];$('preview').innerHTML='';$('i-bulk').value='';msg('msg-bulk',add.length===1?'שיר אחד נוסף לפלייליסט.':`${add.length} שירים נוספו לפלייליסט.`,'ok');refresh()}
+};
+
+/* backup */
+$('b-copy').onclick=async()=>{const t=JSON.stringify({app:'morning-song',v:1,...state});
+  try{await navigator.clipboard.writeText(t);msg('msg-bak','הגיבוי הועתק. אפשר להדביק אותו בפתק או בהודעה.','ok')}
+  catch(e){$('i-restore').value=t;$('i-restore').select();msg('msg-bak','לא הצלחנו להעתיק אוטומטית — הגיבוי מסומן בתיבה, אפשר להעתיק ידנית.','err')}};
+$('b-restore').onclick=()=>{try{const s=JSON.parse($('i-restore').value);if(!Array.isArray(s.songs)||!Array.isArray(s.history))throw 0;
+  const prev=JSON.stringify(state);state=shape(s);save();$('i-restore').value='';refresh();
+  msg('msg-bak','השחזור הושלם.','ok');toast('הנתונים שוחזרו',()=>{state=JSON.parse(prev);save();refresh()})}
+  catch(e){msg('msg-bak','זה לא נראה כמו גיבוי של האפליקציה.','err')}};
+
+/* ---------- spotify import ---------- */
+const SPK='morning-song-spotify';
+let sp={};try{sp=JSON.parse(localStorage.getItem(SPK)||'{}')}catch(e){}
+const spSave=()=>{try{localStorage.setItem(SPK,JSON.stringify(sp))}catch(e){}};
+const embedded=(()=>{try{return window.top!==window}catch(e){return true}})();
+const canAuth=!embedded&&window.isSecureContext&&!!(window.crypto&&crypto.subtle);
+const redirectUri=location.origin+location.pathname;
+let imp=null, spBusy=false;
+function playlistId(raw){raw=(raw||'').trim();let m=raw.match(/playlist[/:]([A-Za-z0-9]{10,})/);if(m)return m[1];return /^[A-Za-z0-9]{22}$/.test(raw)?raw:''}
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function randStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('')}
+async function login(pendingUrl){
+  const verifier=randStr(64),st=randStr(16);
+  const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  sp.verifier=verifier;sp.state=st;sp.pending=pendingUrl||'';spSave();
+  const q=new URLSearchParams({client_id:sp.clientId,response_type:'code',redirect_uri:redirectUri,code_challenge_method:'S256',code_challenge:challenge,state:st,scope:'playlist-read-private playlist-read-collaborative'});
+  location.assign('https://accounts.spotify.com/authorize?'+q);
+}
+async function tokenReq(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:sp.clientId,...body})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:'auth',detail:j.error_description||j.error};
+  sp.token=j.access_token;sp.expires=Date.now()+(j.expires_in-60)*1000;if(j.refresh_token)sp.refresh=j.refresh_token;spSave();
+}
+async function getToken(){
+  if(sp.token&&Date.now()<sp.expires)return sp.token;
+  if(sp.refresh){try{await tokenReq({grant_type:'refresh_token',refresh_token:sp.refresh});return sp.token}catch(e){sp.refresh='';sp.token='';spSave()}}
+  throw{code:'login'};
+}
+async function api(url,retried){
+  const r=await fetch(url.startsWith('http')?url:'https://api.spotify.com/v1'+url,{headers:{Authorization:'Bearer '+await getToken()}});
+  if(r.status===401&&!retried){sp.expires=0;spSave();return api(url,true)}
+  if(r.status===429&&(retried||0)<4){await new Promise(f=>setTimeout(f,(+r.headers.get('Retry-After')||2)*1000));return api(url,(retried||0)+1)}
+  if(!r.ok)throw{code:r.status};
+  return r.json();
+}
+async function fetchPlaylist(pid,onProgress){
+  const meta=await api(`/playlists/${pid}?fields=name,owner(display_name)`);
+  let url=`/playlists/${pid}/items?limit=50&additional_types=track`,tracks=[],skipped=0,total=0,legacy=false;
+  while(url){
+    let page;
+    try{page=await api(url)}catch(e){if(e.code===404&&!legacy&&!tracks.length){legacy=true;url=`/playlists/${pid}/tracks?limit=50`;continue}throw e}
+    total=page.total||total;
+    for(const it of page.items||[]){const t=it.item||it.track;
+      if(!t||it.is_local||t.is_local||(t.type&&t.type!=='track')||!t.id){skipped++;continue}
+      tracks.push({sid:t.id,title:t.name,artist:(t.artists||[]).map(a=>a.name).join(', '),url:'https://open.spotify.com/track/'+t.id});}
+    onProgress(tracks.length+skipped,total);url=page.next;
+  }
+  return{name:meta.name||'פלייליסט',owner:meta.owner?.display_name||'',tracks,skipped};
+}
+function classify(pid,data){
+  const before=new Set(state.imports[pid]?.ids||[]),seen=new Set(),rows=[];
+  for(const t of data.tracks){
+    if(seen.has(t.sid))continue;seen.add(t.sid);
+    const s={title:t.title,artist:t.artist,url:t.url};
+    let st='new';
+    if(isUsed(s))st='used';else if(findDup(s)||rows.some(r=>r.st==='new'&&nameKey(r)===nameKey(s)))st='dup';else if(before.has(t.sid))st='old';
+    rows.push({...t,st});
+  }
+  return rows;
+}
+const spErr=e=>e.code==='login'?'צריך להתחבר שוב לספוטיפיי.':e.code===403||e.code===404?'אין גישה לפלייליסט הזה. ספוטיפיי מאפשרת לייבא רק פלייליסטים שלך או כאלה שאתה שותף בהם, ורק לחשבונות שנוספו לאפליקציה בלוח המפתחים.':e.code==='auth'?'ההתחברות נכשלה'+(e.detail?` (${e.detail})`:'')+'. כדאי לבדוק את ה־Client ID ואת כתובת החזרה.':e instanceof TypeError?'אין חיבור לספוטיפיי כרגע. כדאי לבדוק את האינטרנט ולנסות שוב.':'משהו השתבש מול ספוטיפיי ('+(e.code||e.message||'')+').';
+async function runImport(raw){
+  const pid=playlistId(raw);
+  if(!pid){imp={err:'זה לא נראה כמו קישור לפלייליסט בספוטיפיי.'};return renderSp()}
+  if(!sp.token&&!sp.refresh)return login(raw);
+  spBusy=true;imp={pid,loading:[0,0]};renderSp();
+  try{const data=await fetchPlaylist(pid,(n,t)=>{imp.loading=[n,t];const p=$('sp-prog');if(p){p.textContent=`נטענו ${n} מתוך ${t||'…'} שירים`;$('sp-bar').style.width=(t?n/t*100:5)+'%'}});
+    imp={pid,raw,...data,rows:classify(pid,data)}}
+  catch(e){if(e.code==='login'){spBusy=false;return login(raw)}imp={err:spErr(e)}}
+  spBusy=false;renderSp();
+}
+function commitImport(){
+  if(!imp?.rows)return;
+  const add=imp.rows.filter(r=>r.st==='new'&&!findDup(r)&&!isUsed(r));
+  add.forEach(r=>state.songs.push({id:newId(),title:r.title,artist:r.artist,url:r.url,addedAt:Date.now(),from:'spotify:'+imp.pid}));
+  const prev=new Set(state.imports[imp.pid]?.ids||[]);imp.tracks.forEach(t=>prev.add(t.sid));
+  state.imports[imp.pid]={name:imp.name,url:imp.raw,ids:[...prev],at:Date.now()};
+  save();const n=add.length;imp={done:n===1?'שיר אחד נוסף לפלייליסט.':`${n} שירים נוספו לפלייליסט.`};renderSp();refresh();
+}
+function renderSp(){
+  const el=$('sp-panel');if(el.hidden)return;
+  if(!canAuth){el.innerHTML=`<p class="small">ייבוא מספוטיפיי צריך התחברות לחשבון שלך, ${embedded?'וזה לא אפשרי כשהאפליקציה פתוחה בתוך claude.ai.':'וזה דורש שהאפליקציה תיפתח בכתובת מאובטחת (https).'} כדי להשתמש בייבוא, צריך לפתוח את האפליקציה מכתובת משלה, למשל אתר פשוט ב־GitHub Pages, ומשם להוסיף אותה למסך הבית באייפון.</p><p class="small muted">בינתיים אפשר להשתמש ב״הדבקת רשימה״ למעלה.</p>`;return}
+  if(!sp.clientId){el.innerHTML=`<p class="small">פעם ראשונה בלבד: ספוטיפיי דורשת ״אפליקציית מפתחים״ קטנה משלך כדי לתת גישה לפלייליסטים.</p>
+    <ol class="steps"><li>נכנסים ל־<a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> עם חשבון הפרימיום שלך ויוצרים אפליקציה (Create app).</li><li>בשדה Redirect URI מדביקים בדיוק את הכתובת הזאת:<div class="uri" id="sp-uri">${esc(redirectUri)}</div><button type="button" class="link" id="sp-copyuri">להעתיק את הכתובת</button></li><li>מסמנים Web API ושומרים.</li><li>כדי שגם נועם יוכל לייבא, מוסיפים את המייל שלו ב־User Management.</li><li>מעתיקים את ה־Client ID ומדביקים כאן:</li></ol>
+    <label for="sp-cid">Client ID</label><input id="sp-cid" dir="ltr" autocomplete="off" spellcheck="false">
+    <div class="row"><button type="button" class="main" id="sp-savecid">לשמור ולהמשיך</button></div><p class="msg err" id="sp-msg"></p>`;return}
+  const known=Object.entries(state.imports);
+  let body='';
+  if(imp?.loading)body=`<p class="msg" id="sp-prog">מתחברים לספוטיפיי…</p><div class="bar"><i id="sp-bar" style="width:5%"></i></div>`;
+  else if(imp?.err)body=`<p class="msg err">${esc(imp.err)}</p>`;
+  else if(imp?.done)body=`<p class="msg ok">${esc(imp.done)}</p>`;
+  else if(imp?.rows){const c=s=>imp.rows.filter(r=>r.st===s).length,n=c('new'),ex=c('dup')+c('old');
+    body=`<div class="panel" style="background:var(--bg2);margin-bottom:0"><div class="t" style="font-weight:700">${esc(imp.name)}</div><div class="small muted">${imp.rows.length} שירים בפלייליסט${imp.skipped?` · ${imp.skipped} פריטים שאינם שירים דולגו`:''}</div>
+    <div class="stats"><div class="stat new"><b>${n}</b>חדשים יתווספו</div><div class="stat"><b>${ex}</b>כבר קיימים</div><div class="stat"><b>${c('used')}</b>כבר היו שיר הבוקר</div></div>
+    ${n?`<details><summary>לראות את ${n===1?'השיר החדש':n+' השירים החדשים'}</summary><ul class="list newlist">${imp.rows.filter(r=>r.st==='new').map(r=>`<li class="song"><div><div class="t">${esc(r.title)}</div><div class="a">${esc(r.artist)}</div></div></li>`).join('')}</ul></details>`:''}
+    <div class="row">${n?`<button type="button" class="main" id="sp-commit">להוסיף ${n===1?'שיר אחד':n+' שירים'}</button>`:'<p class="small" style="margin:0">אין שירים חדשים להוסיף מהפלייליסט הזה.</p>'}<button type="button" class="ghost" id="sp-cancel">${n?'ביטול':'סגירה'}</button></div></div>`}
+  el.innerHTML=`<label for="sp-url">קישור לפלייליסט בספוטיפיי</label><input id="sp-url" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc(imp?.raw||'')}">
+   <div class="row"><button type="button" class="main" id="sp-go" ${spBusy?'disabled':''}>${sp.token||sp.refresh?'לבדוק את הפלייליסט':'להתחבר לספוטיפיי ולבדוק'}</button></div>
+   ${body}
+   ${known.length&&!imp?.rows?`<div class="small muted" style="margin-top:14px">ייבאנו בעבר — לחיצה מוסיפה רק שירים חדשים:</div><div class="plist">${known.map(([id,k])=>`<button type="button" data-pl="${esc(id)}" ${spBusy?'disabled':''}>${esc(k.name)}<span>${esc(fmt(ymd(new Date(k.at)),{day:'numeric',month:'short'}))}</span></button>`).join('')}</div>`:''}
+   <p class="small muted" style="margin-top:12px">${sp.token||sp.refresh?'מחובר לספוטיפיי · <button type="button" class="link" id="sp-out">התנתקות</button>':''}<button type="button" class="link" id="sp-reset">החלפת Client ID</button></p>`;
+}
+$('b-sp').onclick=()=>{const p=$('sp-panel');p.hidden=!p.hidden;$('b-sp').setAttribute('aria-expanded',!p.hidden);if(!p.hidden){if(imp?.done||imp?.err)imp=null;renderSp()}};
+$('sp-panel').onclick=async e=>{
+  const id=e.target.id,pl=e.target.closest('[data-pl]');
+  if(id==='sp-copyuri'){try{await navigator.clipboard.writeText(redirectUri);e.target.textContent='הועתק ✓'}catch(_){const r=document.createRange();r.selectNodeContents($('sp-uri'));getSelection().removeAllRanges();getSelection().addRange(r)}}
+  if(id==='sp-savecid'){const v=$('sp-cid').value.trim();if(!/^[a-f0-9]{32}$/i.test(v)){$('sp-msg').textContent='Client ID הוא רצף של 32 אותיות ומספרים.';return}sp.clientId=v;spSave();renderSp()}
+  if(id==='sp-go')runImport($('sp-url').value);
+  if(pl){const k=state.imports[pl.dataset.pl];runImport(k.url||'https://open.spotify.com/playlist/'+pl.dataset.pl)}
+  if(id==='sp-commit')commitImport();
+  if(id==='sp-cancel'){imp=null;renderSp()}
+  if(id==='sp-out'){sp={clientId:sp.clientId};spSave();imp=null;renderSp()}
+  if(id==='sp-reset'){sp={};spSave();imp=null;renderSp()}
+};
+$('sp-panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sp-url'){e.preventDefault();runImport(e.target.value)}});
+async function spCallback(){
+  const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return false;
+  try{history.replaceState(null,'',location.pathname+'#playlist')}catch(e){}
+  const pending=sp.pending;
+  if(q.get('error')||q.get('state')!==sp.state){imp={err:q.get('error')==='access_denied'?'ההתחברות לספוטיפיי בוטלה.':'ההתחברות לספוטיפיי לא הושלמה. אפשר לנסות שוב.'}}
+  else{try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:redirectUri,code_verifier:sp.verifier});}catch(e){imp={err:spErr(e)}}}
+  delete sp.verifier;delete sp.state;delete sp.pending;spSave();
+  go('playlist');$('sp-panel').hidden=false;$('b-sp').setAttribute('aria-expanded','true');renderSp();
+  if(!imp&&pending)runImport(pending);
+  return true;
+}
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const d=today(),h=[...state.history].sort((a,b)=>b.date.localeCompare(a.date));
+  $('h-count').innerHTML=h.length?`<span><b>${h.length}</b> בקרים עם שיר</span>`:'';
+  $('h-list').innerHTML=h.length?h.map(x=>`<li class="hist${x.date===d?' today':''}"><div class="day"><b>${esc(fmt(x.date,{day:'numeric'}))}</b><span>${esc(fmt(x.date,{month:'short'}))} ${esc(fmt(x.date,{year:'2-digit'}))}</span></div><div><div class="w">${x.date===d?'היום':esc(fmt(x.date,{weekday:'long'}))}</div><div class="song" style="display:block;padding:0;border:0"><div class="t">${esc(x.title)}</div><div class="a">${esc(x.artist)}</div></div></div>${x.url?`<a class="btn ghost" style="border-color:var(--line);padding:0 14px" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="לשמוע שוב את ${esc(x.title)}">לשמוע</a>`:'<span></span>'}</li>`).join('')
+   :'<li class="empty">עוד לא היה שיר של בוקר. השיר הראשון יופיע כאן.</li>';
+}
+
+/* ---------- shell ---------- */
+let tt;function toast(t,undo){$('toast-t').textContent=t;$('toast').classList.add('on');$('toast-undo').onclick=()=>{undo();$('toast').classList.remove('on')};clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+const TABS=['today','playlist','history'];let tab='today';
+function go(t){tab=TABS.includes(t)?t:'today';
+  if(tab==='today')ensureToday();
+  for(const x of TABS)$('v-'+x).classList.toggle('on',x===tab);
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  try{history.replaceState(null,'',tab==='today'?location.pathname+location.search:'#'+tab)}catch(e){}
+  refresh();window.scrollTo(0,0)}
+function refresh(){renderToday();renderPlaylist();renderHistory()}
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includes(t)&&t!==tab)go(t)});
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
+let lastDay=today();
+function tick(){if(document.visibilityState!=='visible')return;const d=today();if(d!==lastDay){lastDay=d;ensureToday();refresh()}}
+document.addEventListener('visibilitychange',tick);setInterval(tick,30000);
+window.addEventListener('storage',e=>{if(e.key===KEY){try{const s=JSON.parse(e.newValue);if(s)state=shape(s)}catch(_){}refresh()}});
+ensureToday();save();
+if(/[?&](code|error)=/.test(location.search))spCallback();else go((location.hash||'').slice(1));
+}
+</script>
+</body>
+</html>
