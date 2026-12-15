@@ -250,6 +250,7 @@ function service(url){if(!url)return'';const h=(()=>{try{return new URL(url).hos
 function cleanUrl(raw){raw=(raw||'').trim();if(!raw)return{url:''};
   if(!/^https?:\/\//i.test(raw)){if(/^(open\.|www\.|music\.|m\.)?(spotify|youtube|youtu\.be|apple)/i.test(raw))raw='https://'+raw;else return{err:'הקישור צריך להתחיל ב־https://'}}
   try{const u=new URL(raw);if(!/^https?:$/.test(u.protocol))throw 0;return{url:u.href}}catch(e){return{err:'זה לא נראה כמו קישור תקין'}}}
+const isTodays=s=>{const h=state.history.find(x=>x.date===today());if(!h)return false;const lk=linkKey(s.url);return nameKey(s)===nameKey(h)||(!!lk&&lk===linkKey(h.url))};
 const isUsed=s=>state.used.names.includes(nameKey(s))||(!!linkKey(s.url)&&state.used.links.includes(linkKey(s.url)));
 function findDup(s,exceptId){const nk=nameKey(s),lk=linkKey(s.url);
   return state.songs.find(o=>o.id!==exceptId&&(nameKey(o)===nk||(lk&&linkKey(o.url)===lk)))}
@@ -257,6 +258,20 @@ const pool=()=>state.songs.filter(s=>!isUsed(s));
 const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function rand(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
 
+function reroll(){
+  const d=today(),i=state.history.findIndex(x=>x.date===d);if(i<0)return;
+  const old=state.history[i],nk=nameKey(old),lk=linkKey(old.url);
+  const others=pool().filter(s=>!(nameKey(s)===nk||(lk&&linkKey(s.url)===lk)));
+  if(!others.length){msg('msg-story','אין עוד שירים בהגרלה. אפשר להוסיף שירים בפלייליסט.','err');return}
+  const snap=JSON.stringify(state);
+  state.history.splice(i,1);
+  if(!state.history.some(h=>nameKey(h)===nk))state.used.names=state.used.names.filter(x=>x!==nk);
+  if(lk&&!state.history.some(h=>linkKey(h.url)===lk))state.used.links=state.used.links.filter(x=>x!==lk);
+  const s=others[rand(others.length)];
+  state.history.push({date:d,songId:s.id,title:s.title,artist:s.artist,url:s.url||'',at:Date.now()});
+  const k2=nameKey(s),l2=linkKey(s.url);if(!state.used.names.includes(k2))state.used.names.push(k2);if(l2&&!state.used.links.includes(l2))state.used.links.push(l2);
+  save();refresh();toast('הוגרל שיר חדש להיום',()=>{state=shape(JSON.parse(snap));save();refresh()});
+}
 function ensureToday(){
   const d=today();if(state.history.some(h=>h.date===d))return;
   const p=pool();if(!p.length)return;
@@ -274,10 +289,9 @@ function renderToday(){
   $('today-short').textContent=fmt(d,{day:'numeric',month:'long'});
   const obi=`<div class="obi"><span class="jp">今日の一曲</span><span class="he">שיר היום</span><span class="no" dir="ltr">№${state.history.length||'—'}</span></div>`;
   if(h){
-    const long=(h.title.length>22)?' long':'';
-    $('today').innerHTML=`<div class="deck"><div class="rec"><i></i></div><div class="sleeve" role="img" aria-label="${esc(h.title)}, ${esc(h.artist)}"><div class="sun"></div>${obi}<div class="cover${long}"><div class="t">${esc(h.title)}</div><div class="a">${esc(h.artist)}</div></div></div></div>
+    $('today').innerHTML=`<div class="deck"><div class="rec"><i></i></div><div class="sleeve" role="img" aria-label="שיר היום, השם מוסתר"><div class="sun"></div>${obi}<div class="cover"><div class="t">שיר מסתורי</div><div class="a">השם ייחשף מחר ב״השירים שהיו״</div></div></div></div>
     <div class="meta"><div class="d">${esc(longDate(d))}</div><div class="heb">${esc(hebDate(d))}</div></div>
-    <div class="actions">${h.url?`<a class="btn main" href="${esc(h.url)}" target="_blank" rel="noopener">לשמוע את השיר</a><span class="small muted">נפתח ב${esc(service(h.url))}</span>`:''}<div class="row" style="justify-content:center;margin-top:6px"><button type="button" id="b-story">תמונה לסטורי</button>${h.url?'<button type="button" class="ghost" id="b-copysong">להעתיק קישור לשיר</button>':''}</div><p class="msg" id="msg-story" role="status"></p></div>
+    <div class="actions">${h.url?`<a class="btn main" href="${esc(h.url)}" target="_blank" rel="noopener">לשמוע את השיר</a><span class="small muted">נפתח ב${esc(service(h.url))}</span>`:''}<div class="row" style="justify-content:center;margin-top:6px"><button type="button" id="b-story">תמונה לסטורי</button><button type="button" class="ghost" id="b-reroll">להגריל שיר אחר</button>${h.url?'<button type="button" class="ghost" id="b-copysong">להעתיק קישור לשיר</button>':''}</div><p class="msg" id="msg-story" role="status"></p></div>
     <p class="note">${remainingText()}</p>`;
   }else{
     const none=!state.songs.length;
@@ -297,7 +311,7 @@ function renderPlaylist(){
   const q=norm($('search').value),p=pool().length,used=state.songs.length-p;
   $('pl-count').innerHTML=`<span><b>${state.songs.length}</b> שירים</span><span><b>${p}</b> מחכים להגרלה</span>${used?`<span><b>${used}</b> כבר היו</span>`:''}`;
   const list=[...state.songs].reverse().filter(s=>!q||norm(s.title+' '+s.artist).includes(q));
-  $('pl-list').innerHTML=list.length?list.map(s=>{const u=isUsed(s);return`<li class="song${u?' used':''}"><div class="disc" aria-hidden="true"></div><div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div><div class="chips">${s.url?`<span class="chip">${esc(service(s.url))}</span>`:''}${u?'<span class="chip b">כבר היה שיר היום</span>':''}</div></div><div class="tools"><button type="button" class="icon" data-edit="${esc(s.id)}" aria-label="עריכת ${esc(s.title)}">${svgEdit}</button><button type="button" class="icon" data-del="${esc(s.id)}" aria-label="מחיקת ${esc(s.title)}">${svgDel}</button></div></li>`}).join('')
+  $('pl-list').innerHTML=list.length?list.map(s=>{const u=isUsed(s)&&!isTodays(s);return`<li class="song${u?' used':''}"><div class="disc" aria-hidden="true"></div><div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div><div class="chips">${s.url?`<span class="chip">${esc(service(s.url))}</span>`:''}${u?'<span class="chip b">כבר היה שיר היום</span>':''}</div></div><div class="tools"><button type="button" class="icon" data-edit="${esc(s.id)}" aria-label="עריכת ${esc(s.title)}">${svgEdit}</button><button type="button" class="icon" data-del="${esc(s.id)}" aria-label="מחיקת ${esc(s.title)}">${svgDel}</button></div></li>`}).join('')
    :`<li class="empty">${state.songs.length?'לא מצאנו שיר כזה.':'עוד אין שירים. מוסיפים את הראשון למעלה.'}</li>`;
 }
 let editing=null;
@@ -507,7 +521,7 @@ async function spCallback(){
 
 /* ---------- history ---------- */
 function renderHistory(){
-  const d=today(),h=[...state.history].sort((a,b)=>b.date.localeCompare(a.date));
+  const d=today(),h=state.history.filter(x=>x.date!==d).sort((a,b)=>b.date.localeCompare(a.date));
   $('h-count').innerHTML=h.length?`<span><b>${h.length}</b> ימים עם שיר</span>`:'';
   $('h-list').innerHTML=h.length?h.map(x=>`<li class="hist${x.date===d?' today':''}"><div class="day"><b>${esc(fmt(x.date,{day:'numeric'}))}</b><span>${esc(fmt(x.date,{month:'short'}))} ${esc(fmt(x.date,{year:'2-digit'}))}</span></div><div><div class="w">${x.date===d?'היום':esc(fmt(x.date,{weekday:'long'}))}</div><div class="song" style="display:block;padding:0;border:0"><div class="t">${esc(x.title)}</div><div class="a">${esc(x.artist)}</div></div></div>${x.url?`<a class="btn ghost" style="border-color:var(--line);padding:0 14px" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="לשמוע שוב את ${esc(x.title)}">לשמוע</a>`:'<span></span>'}</li>`).join('')
    :'<li class="empty">עוד לא היה שיר היום. השיר הראשון יופיע כאן.</li>';
@@ -569,6 +583,7 @@ async function openStory(){
 }
 $('today').addEventListener('click',async e=>{
   if(e.target.id==='b-story')openStory();
+  if(e.target.id==='b-reroll')reroll();
   if(e.target.id==='b-copysong'){const h=state.history.find(x=>x.date===today());
     try{await navigator.clipboard.writeText(h.url);msg('msg-story','הקישור הועתק ✓ אפשר להדביק אותו במדבקת ״קישור״ בסטורי.','ok')}catch(_){msg('msg-story',h.url,'')}}
 });
